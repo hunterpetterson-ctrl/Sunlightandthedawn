@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sunlight and Dawn — Eclipse of the Cul-de-Sac</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@600;700;800;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <main id="game-shell">
+    <!-- 60 FPS 16-Bit Pixel Art Game Canvas -->
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+    <!-- Dynamic Skill Cut-In Flash Banner -->
+    <div id="skill-cutin" class="hidden" aria-hidden="true">
+      <img id="skill-cutin-img" src="assets/art/skill_homerun.jpg" alt="">
+      <div class="skill-cutin-text">
+        <span id="skill-cutin-owner">DAWN UNLEASHES</span>
+        <strong id="skill-cutin-name">BIG LEAGUE HR</strong>
+      </div>
+    </div>
+
+    <!-- Arcade Stage Advance / Ambush Banner -->
+    <div id="arcade-alert-banner" class="hidden">ADVANCE</div>
+
+    <!-- BOSS ENCOUNTER SPLASH CARD -->
+    <div id="boss-intro-banner" class="boss-intro-banner hidden" aria-hidden="true">
+      <div class="boss-intro-stripe" id="boss-intro-stripe">BOSS ENCOUNTER — ARENA SEALED</div>
+      <div class="boss-intro-main">
+        <img id="boss-intro-portrait" src="assets/sprites/portrait_kimmy.png?v=3" alt="">
+        <div class="boss-intro-titles">
+          <span id="boss-intro-subtitle">SCOURGE OF THE WHISPERING WOODS</span>
+          <strong id="boss-intro-name">KIMMY GOBLINER &amp; MOSS-SPIDER</strong>
+          <span id="boss-intro-hint">Break Solar Armor with arrows or swap forms mid-duel.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reality Shift Screen Flash & Subtle Scanlines -->
+    <div id="reality-flash"></div>
+    <div id="crt-overlay"></div>
+
+    <!-- DIEGETIC 16-BIT RPG HUD -->
+    <section id="hud-layer" aria-label="Game Heads Up Display">
+      <div class="hud-top-row">
+        <!-- Top-Left Beveled Brass & Slate Status Frame -->
+        <div class="snes-hud-frame">
+          <div id="portrait-swap-btn" class="portrait-ring" data-guide="portrait">
+            <img id="hud-portrait-img" src="assets/sprites/portrait_melith.png?v=3" alt="Hero Portrait">
+            <span id="hud-form-badge" class="form-badge">ELF [C]</span>
+          </div>
+
+          <div class="bars-column">
+            <div class="char-title-row">
+              <span id="hud-char-name" data-guide="portrait">MELITH</span>
+              <span id="hud-lives" class="lives-row" data-guide="lives" aria-label="Ember Lives"></span>
+            </div>
+            <!-- HP Bar -->
+            <div class="bar-track" data-guide="hp">
+              <div id="hud-hp-fill" class="bar-fill hp-fill" style="width: 100%;"></div>
+              <span id="hud-hp-text" class="bar-label">HP 120 / 120</span>
+            </div>
+            <!-- Sunlight Meter -->
+            <div class="bar-track" data-guide="sunlight">
+              <div id="hud-sun-fill" class="bar-fill sun-fill" style="width: 65%;"></div>
+              <span id="hud-sun-text" class="bar-label">SUN 65 / 100</span>
+            </div>
+            <div class="sub-metrics-row">
+              <span class="hud-metric-chip" data-guide="gems">
+                <span data-ui-icon="gem" data-ui-size="13"></span>
+                <strong id="hud-gems">0</strong>
+              </span>
+              <span class="hud-metric-chip" data-guide="keys">
+                <span data-ui-icon="key" data-ui-size="13"></span>
+                <strong id="hud-keys">0</strong>
+              </span>
+              <span class="hud-metric-chip" data-guide="bunnies">
+                <span data-ui-icon="bunny" data-ui-size="13"></span>
+                <strong id="hud-bunnies">0</strong>
+              </span>
+              <span id="juniper-active-pill" class="badge-tag juniper-tag" data-guide="juniper" style="display:none;">
+                <span data-ui-icon="crown" data-ui-size="12"></span> JUNIPER
+              </span>
+            </div>
+          </div>
+
+          <!-- Equipped Special Slot ([Q] Cycle, [K/Z/Right-Click] Cast) -->
+          <div id="hud-skill-slot" class="equipped-skill-box" data-guide="skill">
+            <span id="hud-sk-icon" class="sk-icon" data-ui-icon="sun" data-ui-size="20"></span>
+            <span id="hud-sk-name" class="sk-name">Nova Rain</span>
+            <span id="hud-sk-cost" class="sk-cost">35 [K/Q]</span>
+          </div>
+
+          <!-- Pop-Out Field Guide Toggle ([H] or Click ?) -->
+          <button
+            type="button"
+            id="btn-hud-guide"
+            class="hud-help-trigger"
+            commandfor="hud-guide-popover"
+            command="toggle-popover"
+            data-guide="help"
+            title="Toggle Field Guide [H]">
+            ?
+          </button>
+        </div>
+
+        <!-- Hover Callout Tooltip below HUD -->
+        <div id="hud-hover-callout" class="hud-hover-callout hidden" aria-live="polite">
+          <div class="callout-header">
+            <span id="callout-icon" data-ui-icon="sun" data-ui-size="15"></span>
+            <strong id="callout-title">SUNLIGHT METER</strong>
+            <span id="callout-key" class="callout-key-badge">[K] / [C]</span>
+          </div>
+          <p id="callout-desc">Powers your 12 Specials. Hit foes with Dawn's Sun-Bat to recharge.</p>
+        </div>
+
+        <!-- Always-Available Pop-Out Field Guide Popover ([H] or ?) -->
+        <div id="hud-guide-popover" popover="manual" class="hud-guide-popover">
+          <div class="hud-guide-header">
+            <strong><span data-ui-icon="map" data-ui-size="15"></span> FIELD GUIDE</strong>
+            <button type="button" commandfor="hud-guide-popover" command="hide-popover" class="pause-mini-btn">Close [H]</button>
+          </div>
+          <div class="hud-guide-list">
+            <div class="guide-item">
+              <span class="guide-badge">[C / R]</span>
+              <div><strong>Hero Swap:</strong> Trade Melith (piercing bow) &amp; Dawn (wide Sun-Bat) anytime after Chapter 3.</div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-badge">LIVES</span>
+              <div><strong>Ember Sparks:</strong> 0 HP or falling uses 1 spark and returns you to the last Sunfire Checkpoint.</div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-badge">SUN</span>
+              <div><strong>Sunlight Meter:</strong> Dawn's bat hits &amp; parries build Sun; Specials spend it.</div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-badge">SHOPS</span>
+              <div><strong>Gems &amp; Keys:</strong> Clear ambushes for Gate Keys; press <kbd>E</kbd> at Shredder's Ramp to upgrade gear.</div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-badge">[K / Q]</span>
+              <div><strong>Specials:</strong> Press <kbd>K</kbd> or <kbd>1</kbd>–<kbd>6</kbd> to cast; press <kbd>Q</kbd> to cycle unlocked moves.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Boss Health & Breach Bar -->
+        <div id="boss-hud" class="hidden" data-guide="boss">
+          <div class="boss-title-row">
+            <span id="boss-name-label">KIMMY GOBLINER</span>
+            <span id="boss-hp-label">650 / 650</span>
+          </div>
+          <div class="boss-bar-track">
+            <div id="boss-hp-fill" style="width: 100%;"></div>
+          </div>
+          <div class="boss-breach-track">
+            <div id="boss-breach-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Top-Right Stage & Pause Frame -->
+        <div class="stage-corner-pill" data-guide="stage">
+          <span id="hud-level-title">CH.1 WHISPERING WOODS — ACT I</span>
+          <button type="button" id="btn-pause" class="pause-mini-btn">[ESC] PAUSE</button>
+        </div>
+      </div>
+
+      <!-- STORYBOOK CUTSCENE & DIALOGUE THEATER -->
+      <div id="dialogue-overlay" class="hidden" aria-live="polite">
+        <div class="dialogue-scene-stage">
+          <img id="dialogue-scene-bg" src="assets/sprites/bg_woods_clean.jpg?v=3" alt="">
+          <div class="dialogue-stage-mist" aria-hidden="true"></div>
+          <div id="dialogue-chapter-ribbon" class="dialogue-chapter-ribbon">CH.1 · THE WHISPERING WOODS</div>
+          <div class="dialogue-scene-actors">
+            <img id="dialogue-actor-left" class="scene-actor actor-left" src="assets/sprites/melith_bow.png?v=3" alt="">
+            <img id="dialogue-actor-right" class="scene-actor actor-right" src="assets/sprites/kimmy_idle.png?v=3" alt="">
+          </div>
+        </div>
+
+        <!-- Lower Gilded Slate Dialogue Plate -->
+        <div class="dialogue-main-row">
+          <div class="dialogue-speaker-tab">
+            <div id="dialogue-speaker" class="dialogue-speaker">MELITH</div>
+          </div>
+          <div id="dialogue-portrait-frame" class="dialogue-portrait-frame">
+            <img id="dialogue-portrait" class="dialogue-portrait" src="assets/sprites/portrait_melith.png?v=3" alt="Speaker Portrait">
+          </div>
+          <div class="dialogue-body">
+            <div id="dialogue-text" class="dialogue-text">The Sacred Juniper Tree has gone dark.</div>
+            <div class="dialogue-footer">
+              <button type="button" id="btn-dialogue-skip" class="rpg-quiet-btn">Skip [Esc]</button>
+              <div id="dialogue-progress-pips" class="dialogue-pips" aria-hidden="true"></div>
+              <button type="button" id="btn-dialogue-next" class="rpg-cmd-btn primary">Continue [Space] <span class="rpg-advance-arrow" aria-hidden="true">▼</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPACT IN-GAME DEVELOPER LEVEL TOOLBAR (Only Visible When Master Dev Mode Is ON) -->
+      <div id="dev-ingame-bar" class="dev-ingame-bar hidden" aria-label="Developer Level Tools">
+        <span id="dev-coords" class="dev-coords">X: 150 · Y: 540</span>
+        <button type="button" id="btn-dev-map" class="dev-bar-btn" title="Return to World Map / Title Screen">Map</button>
+        <button type="button" id="btn-dev-reload" class="dev-bar-btn" title="Reload Current Stage">Reload</button>
+        <button type="button" id="btn-dev-boss" class="dev-bar-btn" title="Warp Near Boss / Sanctuary">Boss</button>
+        <button type="button" id="btn-dev-kit" class="dev-bar-btn" title="Unlock All 12 Skills, Hero Swap & 250 Gems">Full Kit</button>
+      </div>
+    </section>
+
+    <!-- 16-BIT HD-2D TITLE SCREEN -->
+    <section id="title-screen" aria-label="Title Screen">
+      <div class="title-backdrop title-bg-woods" aria-hidden="true"></div>
+      <div class="title-backdrop title-bg-suburbs" aria-hidden="true"></div>
+      <div class="title-vignette" aria-hidden="true"></div>
+
+      <!-- Master Developer Mode Switch (Native HTML Switch Control + Fallback) -->
+      <div class="dev-switch-corner">
+        <label class="dev-switch-pill" for="dev-mode-switch" title="Master Developer Switch [Shift+D on Menu] — Unlock World Map Level Jump &amp; Editing Tools">
+          <span class="dev-switch-badge">MASTER</span>
+          <span class="dev-switch-label">DEV MODE</span>
+          <input id="dev-mode-switch" type="checkbox" switch>
+          <span id="dev-switch-state" class="dev-switch-state">OFF</span>
+        </label>
+      </div>
+
+      <div class="title-centerpiece">
+        <div class="title-eyebrow">
+          <span class="filigree-rule" aria-hidden="true"></span>
+          <span>A LEGEND FORGED FOR JUNIPER</span>
+          <span class="filigree-rule" aria-hidden="true"></span>
+        </div>
+        <h1 class="title-main">SUNLIGHT &amp; DAWN</h1>
+        <div class="title-sub">ECLIPSE OF THE CUL-DE-SAC</div>
+
+        <!-- Dual-Reality Transformation Stage -->
+        <div class="title-heroes-stage" id="title-heroes-stage" title="Click heroes or Rift Crest to Reality Shift!">
+          <div class="reality-rift-pulse" id="reality-rift-pulse"></div>
+
+          <!-- Left Hero Platform (Starts as Melith) -->
+          <div class="hero-pedestal hero-platform-left" id="hero-platform-left">
+            <div class="surprise-bubble hidden" id="bubble-left">
+              <span class="bubble-emotes">!?</span>
+              <span class="bubble-text" id="bubble-left-text">Sneakers?!</span>
+            </div>
+            <div class="hero-sprite-wrapper" id="hero-left-wrapper">
+              <img class="title-hero-sprite" id="hero-left-sprite" src="assets/sprites/melith_bow.png" alt="Melith">
+            </div>
+            <div class="hero-ground-shadow"></div>
+            <div class="hero-nameplate plate-melith" id="hero-left-name">MELITH · SUN-TRACKER</div>
+          </div>
+
+          <!-- Carved Brass Rift Diamond Crest -->
+          <div class="reality-swap-orb" id="reality-swap-orb" role="button" tabindex="0" title="Click to trigger Reality Shift">
+            <div class="orb-diamond-inner">
+              <div class="orb-glyph" id="orb-glyph">⇄</div>
+              <div class="orb-caption">SHIFT</div>
+            </div>
+          </div>
+
+          <!-- Right Hero Platform (Starts as Dawn) -->
+          <div class="hero-pedestal hero-platform-right" id="hero-platform-right">
+            <div class="surprise-bubble hidden" id="bubble-right">
+              <span class="bubble-emotes">!?</span>
+              <span class="bubble-text" id="bubble-right-text">Where's my bow?!</span>
+            </div>
+            <div class="hero-sprite-wrapper" id="hero-right-wrapper">
+              <img class="title-hero-sprite" id="hero-right-sprite" src="assets/sprites/dawn_swing1.png" alt="Dawn">
+            </div>
+            <div class="hero-ground-shadow"></div>
+            <div class="hero-nameplate plate-dawn" id="hero-right-name">DAWN · JUNIPER LANE</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="title-actions-container">
+        <button type="button" id="btn-continue-campaign" class="press-start-prompt hidden">
+          <span class="cmd-cursor" aria-hidden="true">▸</span>
+          <span id="continue-campaign-label">CONTINUE QUEST</span>
+          <span class="cmd-hint">SPACE</span>
+        </button>
+        <div id="title-save-summary" class="title-save-summary hidden" aria-live="polite"></div>
+        <button type="button" id="btn-start-campaign" class="press-start-prompt">
+          <span class="cmd-cursor" aria-hidden="true">▸</span> BEGIN QUEST <span class="cmd-hint">SPACE</span>
+        </button>
+        <div class="title-secondary-row">
+          <button type="button" id="btn-start-bossrush" class="rpg-cmd-btn">
+            <span class="cmd-cursor" aria-hidden="true">▸</span>
+            <span data-ui-icon="sword" data-ui-size="14"></span> BOSS RUSH
+          </button>
+          <button type="button" id="btn-open-pause-title" class="rpg-cmd-btn">
+            <span class="cmd-cursor" aria-hidden="true">▸</span>
+            <span data-ui-icon="map" data-ui-size="14"></span> CHAPTERS &amp; LORE
+          </button>
+        </div>
+      </div>
+
+      <!-- Developer World Map Level Jumper Dock -->
+      <div id="dev-map-dock" class="dev-map-dock hidden" aria-label="World Map Stage Jump">
+        <div class="dev-map-header">
+          <span class="dev-map-title">
+            <span data-ui-icon="map" data-ui-size="14"></span>
+            WORLD MAP · INSTANT STAGE JUMP
+          </span>
+          <div class="dev-map-options">
+            <label class="dev-opt-chip" title="Skip opening story dialogue when jumping to a stage">
+              <input id="dev-opt-skip-intro" type="checkbox" checked>
+              <span>Skip Intro</span>
+            </label>
+            <label class="dev-opt-chip" title="Grant all 12 Specials, Hero Swap [C], and 250 Gems">
+              <input id="dev-opt-full-kit" type="checkbox">
+              <span>Full Kit</span>
+            </label>
+            <label class="dev-opt-chip" title="Spawn directly near the Boss Arena or Sanctuary">
+              <input id="dev-opt-boss-start" type="checkbox">
+              <span>Start at Boss</span>
+            </label>
+          </div>
+        </div>
+        <div id="dev-map-rail" class="dev-map-rail" role="list"></div>
+        <div id="dev-map-readout" class="dev-map-readout">Click any stage node to jump right in</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PAUSE / ADVENTURER'S JOURNAL ([ESC]) -->
+  <dialog id="dialog-pause" closedby="any" aria-labelledby="pause-title">
+    <div class="modal-header">
+      <h2 id="pause-title"><span data-ui-icon="book" data-ui-size="18"></span> ADVENTURER’S JOURNAL</h2>
+      <form method="dialog">
+        <button value="close" class="rpg-cmd-btn primary" autofocus>Resume [Esc]</button>
+      </form>
+    </div>
+    <div class="modal-content">
+      <div class="pause-tabs">
+        <button type="button" id="tab-btn-controls" class="rpg-cmd-btn primary"><span data-ui-icon="gamepad" data-ui-size="14"></span> Controls</button>
+        <button type="button" id="tab-btn-skills" class="rpg-cmd-btn"><span data-ui-icon="sun" data-ui-size="14"></span> Specials (<span id="unlocked-skills-count">1</span>/12)</button>
+        <button type="button" id="tab-btn-bestiary" class="rpg-cmd-btn"><span data-ui-icon="book" data-ui-size="14"></span> Bestiary</button>
+        <button type="button" id="tab-btn-levels" class="rpg-cmd-btn"><span data-ui-icon="map" data-ui-size="14"></span> Chapters</button>
+        <span class="tabs-spacer" aria-hidden="true"></span>
+        <button type="button" id="btn-crt" class="rpg-cmd-btn utility-btn"><span data-ui-icon="crt" data-ui-size="14"></span> CRT</button>
+        <button type="button" id="btn-mute" class="rpg-cmd-btn utility-btn"><span data-ui-icon="sound" data-ui-size="14"></span> Audio</button>
+        <button type="button" id="btn-return-title" class="rpg-cmd-btn utility-btn">Title</button>
+      </div>
+
+      <div id="pause-view-controls">
+        <div class="controls-visual-grid">
+          <div class="control-tile">
+            <div class="control-keys"><kbd>A</kbd> <kbd>D</kbd> / <kbd>◀</kbd> <kbd>▶</kbd></div>
+            <strong>Move</strong>
+            <span>Run left &amp; right</span>
+          </div>
+          <div class="control-tile">
+            <div class="control-keys"><kbd>W</kbd> / <kbd>Space</kbd></div>
+            <strong>Double-Jump</strong>
+            <span>Tap again mid-air</span>
+          </div>
+          <div class="control-tile">
+            <div class="control-keys"><kbd>J</kbd> / <kbd>Click</kbd></div>
+            <strong>Attack</strong>
+            <span>Bow shot or 3-hit combo</span>
+          </div>
+          <div class="control-tile">
+            <div class="control-keys"><kbd>K</kbd> / <kbd>1</kbd>–<kbd>6</kbd></div>
+            <strong>Cast Special</strong>
+            <span><kbd>Q</kbd> cycles active move</span>
+          </div>
+          <div class="control-tile">
+            <div class="control-keys"><kbd>L</kbd> / <kbd>F</kbd> / <kbd>Shift</kbd></div>
+            <strong>Air Dash</strong>
+            <span>Evade through hazards</span>
+          </div>
+          <div class="control-tile" id="pause-swap-tile">
+            <div class="control-keys"><kbd>C</kbd> / <kbd>R</kbd></div>
+            <strong id="pause-swap-title">Reality Swap</strong>
+            <span id="pause-swap-desc">Trade places in a flash</span>
+          </div>
+          <div class="control-tile control-tile-wide">
+            <div class="control-keys"><span data-ui-icon="gamepad" data-ui-size="13"></span> <kbd>A</kbd> Jump · <kbd>X</kbd> Attack · <kbd>B</kbd> Special · <kbd>Y</kbd> Use · <kbd>LB</kbd> Swap · <kbd>RB</kbd> Cycle · <kbd>RT</kbd> Dash · <kbd>Start</kbd> Pause</div>
+            <strong>Plug-and-Play Controller Support (Xbox / Switch / PlayStation)</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="pause-view-skills" style="display:none;">
+        <div id="skills-modal-grid" class="card-grid skills-showcase-grid"></div>
+      </div>
+
+      <div id="pause-view-bestiary" style="display:none;">
+        <div id="bestiary-modal-grid" class="card-grid"></div>
+      </div>
+
+      <div id="pause-view-levels" style="display:none;">
+        <div id="levels-modal-grid" class="card-grid"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- SHREDDER'S SKATE & PIZZA RAMP SHOP -->
+  <dialog id="dialog-shop" closedby="any" aria-labelledby="shop-title">
+    <div class="modal-header modal-header-shop">
+      <h2 id="shop-title"><span data-ui-icon="pizza" data-ui-size="18"></span> SHREDDER’S SKATE &amp; PIZZA RAMP</h2>
+      <div class="shop-header-right">
+        <span class="shop-gems-pill"><span data-ui-icon="gem" data-ui-size="14"></span> <strong id="shop-gems-count">0</strong> Gems</span>
+        <form method="dialog">
+          <button value="close" class="rpg-cmd-btn primary" autofocus>Back [Esc]</button>
+        </form>
+      </div>
+    </div>
+    <div class="modal-content">
+      <div class="shop-keeper-strip">
+        <div class="shop-keeper-frame">
+          <img src="assets/sprites/portrait_raccoon.png?v=3" alt="Shredder">
+        </div>
+        <div class="shop-keeper-speech">
+          <span class="shop-keeper-name">SHREDDER</span>
+          <h3 id="shop-shredder-quote">"Fresh slices &amp; gear! Stack upgrades up to ★ ★ ★!"</h3>
+        </div>
+      </div>
+      <div id="shop-receipt-banner" class="shop-receipt-banner hidden" aria-live="polite"></div>
+      <div id="shop-items-grid" class="card-grid"></div>
+    </div>
+  </dialog>
+
+  <!-- CHAPTER CLEAR READOUT & STATS SUMMARY -->
+  <dialog id="dialog-victory" closedby="any" aria-labelledby="victory-title">
+    <div class="modal-header modal-header-gilded">
+      <h2 id="victory-title"><span data-ui-icon="trophy" data-ui-size="18"></span> CHAPTER COMPLETE</h2>
+    </div>
+    <div class="modal-content">
+      <div class="victory-rank-banner">
+        <div class="victory-rank-badge" id="victory-rank-letter">S</div>
+        <div class="victory-rank-details">
+          <h3 id="victory-boss-slain">BOSS VANQUISHED</h3>
+          <p id="victory-unlock-line">Clear Time 0:00</p>
+        </div>
+      </div>
+
+      <div class="victory-stats-grid">
+        <div class="victory-stat-box">
+          <span>GEMS COLLECTED</span>
+          <strong id="victory-stat-gems">0 Gems</strong>
+        </div>
+        <div class="victory-stat-box">
+          <span>FOES DEFEATED</span>
+          <strong id="victory-stat-kills">0 Foes</strong>
+        </div>
+        <div class="victory-stat-box">
+          <span>EMBER SPARKS</span>
+          <strong id="victory-stat-lives">3 Sparks</strong>
+        </div>
+        <div class="victory-stat-box">
+          <span>SPECIALS</span>
+          <strong id="victory-stat-skills">1 / 12</strong>
+        </div>
+      </div>
+
+      <div class="victory-next-preview">
+        <span class="victory-next-eyebrow">NEXT CHAPTER</span>
+        <strong id="victory-next-title">Ch.2: The Castle of Lore</strong>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button type="button" id="btn-victory-shop" class="rpg-cmd-btn"><span data-ui-icon="pizza" data-ui-size="14"></span> Shredder’s Shop</button>
+        <button type="button" id="btn-victory-next" class="rpg-cmd-btn primary">Next Chapter [Space] ▶</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ANCIENT SUN-SHRINE BLESSING — Radiant Live-Demo Special Unlock -->
+  <dialog id="dialog-shrine" closedby="any" aria-labelledby="shrine-title">
+    <div class="modal-header modal-header-shrine">
+      <h2 id="shrine-title"><span data-ui-icon="shrine" data-ui-size="18"></span> ANCIENT SUN-SHRINE BLESSING</h2>
+      <span id="shrine-count" class="sr-only">1</span>
+    </div>
+    <div class="modal-content">
+      <div id="shrine-skill-cards" class="shrine-skill-cards"></div>
+      <div class="shrine-footer-bar">
+        <span class="shrine-footer-note">HP &amp; Sun Restored · Cast with <kbd>K</kbd> · Cycle with <kbd>Q</kbd></span>
+        <button type="button" id="btn-shrine-ok" class="rpg-cmd-btn primary">Continue [Space] ▶</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- CINEMATIC ENDING CUTSCENE MODAL -->
+  <dialog id="dialog-ending" closedby="any" aria-labelledby="ending-dialog-title">
+    <div class="modal-header modal-header-gilded">
+      <h2 id="ending-dialog-title"><span data-ui-icon="sun" data-ui-size="18"></span> THE GOLDEN DAWN</h2>
+    </div>
+    <div class="modal-content">
+      <div class="ending-scene-stage">
+        <canvas id="ending-scene-canvas" width="760" height="230" class="ending-scene-canvas"></canvas>
+        <div class="ending-scene-art hidden" id="ending-scene-art"></div>
+        <h3 class="ending-scene-title" id="ending-scene-title">THE ETERNAL EMBER RESTORED</h3>
+        <p class="ending-scene-text" id="ending-scene-text">
+          With Troll King Gax'nar vanquished, the fractured ring of reality shatters into warm golden starlight.
+        </p>
+      </div>
+      <div class="modal-footer-actions">
+        <span id="ending-slide-counter" class="ending-counter">Scene 1 of 5</span>
+        <button type="button" id="btn-ending-next" class="rpg-cmd-btn primary">Next Scene [Space] ▶</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- RETRO ARCADE CREDITS ROLL MODAL -->
+  <dialog id="dialog-credits" closedby="any" aria-labelledby="credits-dialog-title">
+    <div class="modal-header modal-header-credits">
+      <h2 id="credits-dialog-title"><span data-ui-icon="crown" data-ui-size="18"></span> SUNLIGHT &amp; DAWN — CREDITS</h2>
+    </div>
+    <div class="modal-content credits-content">
+      <div class="credits-scroll-wrapper" id="credits-scroll-wrapper">
+        <div class="credits-title-big">SUNLIGHT &amp; DAWN</div>
+        <div class="credits-subtitle-small">ECLIPSE OF THE CUL-DE-SAC</div>
+
+        <div class="credits-section">
+          <div class="credits-role">Created &amp; Conceived By</div>
+          <div class="credits-name credits-name-lead">Juniper Petterson</div>
+          <div class="credits-note">Lead Creator &amp; Heroine of the Story</div>
+        </div>
+
+        <div class="credits-section">
+          <div class="credits-role">Character Inspiration &amp; Companions</div>
+          <div class="credits-name">Arthur • Ramona • Maria • Hunter</div>
+        </div>
+
+        <div class="credits-section">
+          <div class="credits-role">Master Gamer &amp; Chief Playtester</div>
+          <div class="credits-name">Ross Petterson</div>
+        </div>
+
+        <div class="credits-section">
+          <div class="credits-role">Musical Direction &amp; Audio Synthesis</div>
+          <div class="credits-name">16-Bit Chiptune Sound Core</div>
+        </div>
+
+        <div class="credits-section">
+          <div class="credits-role">Special Gratitude</div>
+          <div class="credits-name">The Whispering Woods Elves</div>
+          <div class="credits-name">The Juniper Lane Cul-de-Sac</div>
+          <div class="credits-name">Shredder the Skateboarding Raccoon &amp; Junie the Star-Bunny</div>
+        </div>
+
+        <div class="credits-section credits-thanks">
+          <div class="credits-thanks-heading">THANK YOU FOR PLAYING!</div>
+          <div class="credits-thanks-sub">"May your dawn always shine bright, Juniper!"</div>
+        </div>
+      </div>
+
+      <div class="credits-actions-fixed">
+        <button type="button" id="btn-credits-restart" class="rpg-cmd-btn primary"><span data-ui-icon="sword" data-ui-size="14"></span> Boss Rush Gauntlet</button>
+        <button type="button" id="btn-credits-title" class="rpg-cmd-btn">Return to Title</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script defer src="src/audio.js?v=4"></script>
+  <script defer src="src/sprites.js?v=4"></script>
+  <script defer src="src/levels.js?v=4"></script>
+  <script defer src="src/game.js?v=4"></script>
+</body>
+</html>
